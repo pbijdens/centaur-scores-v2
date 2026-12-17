@@ -30,7 +30,8 @@ server - it only serves the app's pre-built APKs as static downloads at
   DNS. Default hostname used throughout this repo's examples:
   `archeryscores.net42.org`, but it's a config value, not a requirement.
 - Outbound internet access from the server (to `github.com`, the npm
-  registry, the NodeSource/dotnet install endpoints, and Let's Encrypt).
+  registry, the NodeSource and packages.microsoft.com apt repositories, and
+  Let's Encrypt).
 - Ports 80 and 443 open inbound (the setup scripts configure `ufw` for this).
 
 ### Packages installed by the setup scripts
@@ -42,7 +43,7 @@ but for reference, this is everything that ends up on the box:
 |----------------------------------|---------------------------------------------------------------|
 | Build tooling, TLS libs, envsubst | `build-essential curl wget gnupg git unzip gettext-base logrotate libicu-dev libssl-dev zlib1g` (apt) |
 | Firewall                        | `ufw` (apt)                                                    |
-| .NET 10 SDK                     | Microsoft's `dotnet-install.sh`, installed to `/opt/dotnet`    |
+| .NET 10 SDK                     | `dotnet-sdk-10.0` from Microsoft's apt repository (packages.microsoft.com), kept patched by unattended-upgrades |
 | Node.js 24.x                    | NodeSource apt repository (matches the `node:24` image the Docker build uses) |
 | Database                        | `mariadb-server` (apt) - see note below                       |
 | Reverse proxy                   | `nginx` (apt)                                                  |
