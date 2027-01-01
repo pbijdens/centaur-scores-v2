@@ -14,6 +14,8 @@ namespace CentaurScores.Api.Application;
 public static class PublicRateLimiting
 {
     public const string PublishedResultsPolicy = "published-results";
+    // GET api/health (the /status page): its own bucket, so checking the status never eats into published results.
+    public const string HealthPolicy = "health";
 
     // Burst allowance: this many requests are answered without any delay.
     public const int TokenLimit = 6;
@@ -31,18 +33,21 @@ public static class PublicRateLimiting
             context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
             return ValueTask.CompletedTask;
         };
-        options.AddPolicy(PublishedResultsPolicy, httpContext => RateLimitPartition.GetTokenBucketLimiter(
-            ClientAddress(httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers["X-Forwarded-For"].ToString()),
-            _ => new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = TokenLimit,
-                TokensPerPeriod = 1,
-                ReplenishmentPeriod = ReplenishmentPeriod,
-                QueueLimit = QueueLimit,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                AutoReplenishment = true
-            }));
+        options.AddPolicy(PublishedResultsPolicy, PerClientBucket);
+        options.AddPolicy(HealthPolicy, PerClientBucket);
     });
+
+    private static RateLimitPartition<string> PerClientBucket(HttpContext httpContext) => RateLimitPartition.GetTokenBucketLimiter(
+        ClientAddress(httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers["X-Forwarded-For"].ToString()),
+        _ => new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = TokenLimit,
+            TokensPerPeriod = 1,
+            ReplenishmentPeriod = ReplenishmentPeriod,
+            QueueLimit = QueueLimit,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            AutoReplenishment = true
+        });
 
     /// <summary>
     /// The caller to rate-limit. Behind the nginx gateway every request comes from the proxy, so the proxy's appended

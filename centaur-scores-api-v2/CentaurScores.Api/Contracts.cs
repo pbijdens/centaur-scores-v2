@@ -126,3 +126,6 @@ public sealed record GeneratedFederationNumber(string FederationNumber);
 public sealed record PersonalBestEntryPreview(DateOnly Date, int Score, string Discipline, string MatchClassifier);
 public sealed record MemberPersonalBestEntries(string? FederationNumber, int TotalCount, IReadOnlyList<PersonalBestEntryPreview> Recent);
 public sealed record PersonalBestLogRow(string FederationNumber, string Name, string Discipline, string MatchClassifier, DateOnly Date, int Score);
+// System health (GET api/health). Detail and DurationMs are null unless details are included; Version is null for anonymous callers.
+public sealed record SystemHealthCheckEntry(string Name, string Status, string? Detail, long? DurationMs);
+public sealed record SystemHealthReport(string Status, string? Version, DateTimeOffset CheckedAtUtc, bool DetailsIncluded, IReadOnlyList<SystemHealthCheckEntry> Checks);

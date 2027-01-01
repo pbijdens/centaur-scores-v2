@@ -26,7 +26,8 @@ public sealed class AuthController(IAuthService authService, ApplicationDbContex
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(item => item.Id == tenantContext.AccountId, cancellationToken);
         if (account is null) return NotFound();
         var authorizedForTenants = await authService.GetAuthorizedTenantsAsync(account.Id, cancellationToken);
-        return Ok(new { account.Id, account.Username, account.DisplayName, account.Email, Authorization = account.Authorization.ToString(), AuthorizedForTenants = authorizedForTenants });
+        // mustChangePassword: the seeded default account still has its well-known password (see DefaultAccount).
+        return Ok(new { account.Id, account.Username, account.DisplayName, account.Email, Authorization = account.Authorization.ToString(), AuthorizedForTenants = authorizedForTenants, MustChangePassword = DefaultAccount.UsesDefaultPassword(account) });
     }
 
     [Authorize]
@@ -59,6 +60,8 @@ public sealed class AuthController(IAuthService authService, ApplicationDbContex
         if (account is null) return NotFound();
         if (!Passwords.Verify(request.CurrentPassword, account.PasswordHash)) return BadRequest(new ApiError("CURRENT_PASSWORD_INVALID", "Current password is incorrect."));
         if (string.IsNullOrWhiteSpace(request.NewPassword)) return BadRequest(new ApiError("NEW_PASSWORD_REQUIRED", "New password is required."));
+        // Mostly for the forced change of the default account's password: "changing" it to the same value would not end that.
+        if (request.NewPassword == request.CurrentPassword) return BadRequest(new ApiError("NEW_PASSWORD_UNCHANGED", "The new password must differ from the current one."));
         account.PasswordHash = Passwords.Hash(request.NewPassword);
         await db.SaveChangesAsync(cancellationToken);
         return NoContent();

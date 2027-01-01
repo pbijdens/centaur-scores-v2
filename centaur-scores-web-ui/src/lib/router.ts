@@ -25,6 +25,7 @@ export function templatePath(templateId: string): string { return `/templates/${
 export function publishedResultsPath(slug: string): string { return `/results/${encodeURIComponent(slug)}` }
 export function narrowcastPath(scope: string): string { return `/narrowcast/${encodeURIComponent(scope)}` }
 export function selectTenantPath(): string { return '/select-tenant' }
+export function statusPath(): string { return '/status' }
 
 // Lets list-row-style <a href> elements keep native right-click/middle-click/ctrl-click
 // "open in new tab" while a plain left click still does client-side SPA navigation.
@@ -52,6 +53,7 @@ export function resolveRoute(path = location.pathname): Route {
   if (section === 'results') {
     return segments[1] ? { view: 'published-results', slug: decodeURIComponent(segments[1]) } : { view: 'home', invalid: true }
   }
+  if (section === 'status') return { view: 'status' }
   if (section === 'matches') {
     if (!segments[1]) return { view: 'matches' }
     if (segments[2] === 'edit') return { view: 'match-metadata', matchId: segments[1] }

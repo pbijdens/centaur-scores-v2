@@ -5,8 +5,11 @@ COPY centaur-scores-api-v2/CentaurScores.Api/CentaurScores.Api.csproj CentaurSco
 RUN dotnet restore CentaurScores.Api/CentaurScores.Api.csproj
 
 COPY centaur-scores-api-v2/CentaurScores.Api/ CentaurScores.Api/
+# Git commit shown as the version on /api/health and the /status page (optional build arg).
+ARG SOURCE_REVISION=
 RUN dotnet publish CentaurScores.Api/CentaurScores.Api.csproj \
     --configuration Release \
+    -p:SourceRevisionId="${SOURCE_REVISION}" \
     --no-restore \
     --output /app/publish
 

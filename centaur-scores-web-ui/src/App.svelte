@@ -69,6 +69,7 @@
   import PersonalBestView from './lib/views/PersonalBestView.svelte'
   import ProfileView from './lib/views/ProfileView.svelte'
   import PublishedResultsView from './lib/views/PublishedResultsView.svelte'
+  import StatusView from './lib/views/StatusView.svelte'
   import SelectTenantView from './lib/views/SelectTenantView.svelte'
   import SessionExpiryWatcher from './lib/SessionExpiryWatcher.svelte'
   import TemplateEditView from './lib/views/TemplateEditView.svelte'
@@ -139,8 +140,8 @@
   $: selectedMember = selectedMemberId && selectedMemberId !== 'new' ? selectedList?.members.find((member) => member.id === selectedMemberId) ?? null : null
   $: selectedTemplate = $templates.find((template) => template.id === selectedTemplateId) ?? null
   $: selectedParticipant = selectedMatch?.participants?.find((participant) => participant.id === selectedParticipantId) ?? null
-  // The public results page sets its own title (results name and tenant).
-  $: if (view !== 'published-results') document.title = loggedIn && $currentTenant?.name ? `CentaurScores - ${$currentTenant.name}` : 'CentaurScores'
+  // The public results and status pages set their own title.
+  $: if (view !== 'published-results' && view !== 'status') document.title = loggedIn && $currentTenant?.name ? `CentaurScores - ${$currentTenant.name}` : 'CentaurScores'
 
   const api = new ApiClient(() => token, signOut)
 
@@ -186,6 +187,16 @@
     } catch {
       signOut()
     } finally { loading = false }
+  }
+
+  // The seeded default account still has its well-known password: keep the user on the profile page (which says why)
+  // until it is changed. Re-evaluated on every route change, so links, the back button and typed URLs all land there.
+  $: if (sessionReady && $profile?.mustChangePassword && view !== 'profile') navigate('/profile', true)
+
+  async function onPasswordChanged() {
+    const wasForced = !!$profile?.mustChangePassword
+    await loadProfile(api)
+    if (wasForced && !$profile?.mustChangePassword) navigate('/')
   }
 
   async function onTenantSelected(tenantId: string) {
@@ -455,8 +466,8 @@
     const handlePopState = () => applyRoute()
     window.addEventListener('popstate', handlePopState)
     applyRoute()
-    // Narrowcast displays and published results are anonymous: they never redirect to the login page.
-    if (view !== 'narrowcast' && view !== 'published-results') {
+    // Narrowcast displays, published results and the status page are anonymous: they never redirect to the login page.
+    if (view !== 'narrowcast' && view !== 'published-results' && view !== 'status') {
       if (loggedIn) bootstrapSession()
       else if (location.pathname !== '/login') history.replaceState({}, '', '/login')
     }
@@ -470,6 +481,8 @@
 
 {#if view === 'narrowcast' && narrowcastScope}
   <LiveScoringView scope={narrowcastScope} />
+{:else if view === 'status'}
+  <StatusView {language} labels={t} onLanguageChange={setLanguage} />
 {:else if view === 'published-results' && publishedSlug}
   {#key publishedSlug}
     <PublishedResultsView slug={publishedSlug} {language} labels={t} onLanguageChange={setLanguage} />
@@ -561,7 +574,7 @@
         {@const currentCompetition = selectedCompetition}
         <CompetitionDetailView {api} competition={currentCompetition} categories={$categories} matches={$matches} {canManage} {language} labels={t} onBack={() => navigate('/competitions')} onChanged={onCompetitionChanged} onDeleted={onCompetitionDeleted} onCopied={(copy) => { loadCompetitionsList(); openCompetition(copy) }} onViewResults={() => navigate(competitionResultsPath(currentCompetition.id))} />
       {:else if view === 'profile'}
-        <ProfileView {api} labels={t} onBack={() => navigate('/')} />
+        <ProfileView {api} labels={t} mustChangePassword={!!$profile?.mustChangePassword} onPasswordChanged={onPasswordChanged} onBack={() => navigate('/')} />
       {:else if view === 'select-tenant'}
         <SelectTenantView authorizedForTenants={$profile?.authorizedForTenants ?? []} labels={t} onSelectTenant={onTenantSelected} onBack={() => navigate('/')} />
       {:else if view === 'tenants' && isAdmin}

@@ -41,6 +41,7 @@ log "building centaur-scores-api-v2 (${branch}@${commit_sha})..."
 api_build_dir="${RELEASES_DIR}/api/_builds/${slot}-${timestamp}"
 dotnet publish "${src_dir}/centaur-scores-api-v2/CentaurScores.Api/CentaurScores.Api.csproj" \
     --configuration Release \
+    -p:SourceRevisionId="${commit_sha}" \
     --output "${api_build_dir}"
 
 # --- web-ui ---------------------------------------------------------------------

@@ -27,12 +27,18 @@ services:
     build:
       context: ..
       dockerfile: centaur-scores-docker-v2/images/api/Dockerfile
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-}
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: server=mysql;port=3306;database=${MYSQL_DATABASENAME};user=${MYSQL_USERNAME_APP};password=${MYSQL_PASSWORD_APP}
       Jwt__Secret: ${JWT_SECRET:?JWT_SECRET must be set}
+      Health__Token: ${HEALTH_TOKEN:-}
+      Health__PublicUrl: ${PUBLIC_UI_URL:-}
+      Health__ScorekeeperPath: ${PUBLIC_APP_VDIR}
+      Health__LogDirectory: /var/log/centaur-scores
     volumes:
       - type: bind
         source: ${VOLUMES_LOGS}

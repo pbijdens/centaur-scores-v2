@@ -1,4 +1,4 @@
-export type View = 'home' | 'matches' | 'match' | 'match-metadata' | 'match-devices' | 'match-lane-editor' | 'match-qr' | 'match-print' | 'match-results-scope' | 'match-participant' | 'match-participant-edit' | 'match-participant-replace' | 'match-participant-scores' | 'match-add-participants' | 'competitions' | 'competition' | 'competition-results' | 'participants' | 'participant-list' | 'participant' | 'categories' | 'category' | 'templates' | 'template' | 'accounts' | 'account' | 'profile' | 'tenants' | 'tenant' | 'tenant-settings' | 'select-tenant' | 'narrowcast' | 'personal-best' | 'personal-best-classifiers' | 'personal-best-disciplines' | 'personal-best-export-config' | 'personal-best-import-config' | 'personal-best-log' | 'backup-restore' | 'published-results'
+export type View = 'home' | 'matches' | 'match' | 'match-metadata' | 'match-devices' | 'match-lane-editor' | 'match-qr' | 'match-print' | 'match-results-scope' | 'match-participant' | 'match-participant-edit' | 'match-participant-replace' | 'match-participant-scores' | 'match-add-participants' | 'competitions' | 'competition' | 'competition-results' | 'participants' | 'participant-list' | 'participant' | 'categories' | 'category' | 'templates' | 'template' | 'accounts' | 'account' | 'profile' | 'tenants' | 'tenant' | 'tenant-settings' | 'select-tenant' | 'narrowcast' | 'personal-best' | 'personal-best-classifiers' | 'personal-best-disciplines' | 'personal-best-export-config' | 'personal-best-import-config' | 'personal-best-log' | 'backup-restore' | 'published-results' | 'status'
 export type Language = 'en' | 'nl'
 export type Tenant = { id: string; name: string; logoUrl?: string | null; defaultNarrowcastScope?: string | null; scorekeeperBaseUrl?: string | null }
 export type DefaultScopeSettings = { tenantValue: string | null; effectiveValue: string }
@@ -84,7 +84,7 @@ export type CompetitionResultGroup = { name: string; entries: CompetitionResultE
 export type CompetitionResultRound = { id: string; shortName: string; longName: string; order: number }
 export type CompetitionResultsDocument = { competitionName: string; startDate: string; endDate: string; rounds: CompetitionResultRound[]; groups: CompetitionResultGroup[] }
 export type TenantAccess = { tenantId: string; tenantName: string; logoUrl?: string | null; authorization: string; parentTenantId?: string | null; parentTenantName?: string | null }
-export type Profile = { id: string; username: string; displayName?: string | null; email?: string | null; authorization: string; authorizedForTenants: TenantAccess[] }
+export type Profile = { id: string; username: string; displayName?: string | null; email?: string | null; authorization: string; authorizedForTenants: TenantAccess[]; mustChangePassword?: boolean }
 export type Account = { id: string; username: string; displayName?: string | null; email?: string | null; authorization: string }
 export type CategoryValue = { categoryId: string; valueId: number; name: string }
 export type Category = { id: string; name: string; apiName?: string | null; isUsed: boolean; values: CategoryValue[] }
@@ -155,6 +155,11 @@ export type PublishedCompetitionGroup = { name: string; entries: PublishedCompet
 export type PublishedCompetitionResults = { usesF1: boolean; isGrouped: boolean; rounds: PublishedCompetitionRound[]; groups: PublishedCompetitionGroup[]; ungrouped: PublishedCompetitionEntry[] }
 // activeMatchCount: open matches behind these results - shown provisionally when includesActiveMatches, otherwise left out
 // (a still-active match published without active results has neither match nor competition).
+// GET api/health (the /status page). detail/durationMs are null unless the caller is a root-tenant administrator;
+// version is null for anonymous callers.
+export type SystemHealthStatus = 'ok' | 'degraded' | 'failed'
+export type SystemHealthCheck = { name: string; status: SystemHealthStatus; detail: string | null; durationMs: number | null }
+export type SystemHealthReport = { status: SystemHealthStatus; version: string | null; checkedAtUtc: string; detailsIncluded: boolean; checks: SystemHealthCheck[] }
 export type PublishedResults = { kind: 'match' | 'competition'; tenant: string; logo?: string | null; name: string; startDate: string; endDate: string; includesActiveMatches: boolean; activeMatchCount: number; match?: PublishedMatchResults | null; competition?: PublishedCompetitionResults | null }
 
 // Personal-best entries recorded under a participant list member's current federation number (sample of the most recent).

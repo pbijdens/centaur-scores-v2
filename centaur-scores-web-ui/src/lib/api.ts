@@ -1,4 +1,4 @@
-import type { Account, Category, Competition, CompetitionResultsDocument, CompetitionRound, CompetitionScoreRule, DefaultScopeSettings, Language, LiveScoringMatch, LiveScoringPage, Match, MatchListItem, MatchParticipant, MatchParticipantSignature, MatchTemplate, MemberPersonalBestEntries, ParticipantList, ParticipantListSummary, PersonalBestAvailableValue, PersonalBestConflictResolution, PersonalBestDiscipline, PersonalBestDisciplineValueRef, PersonalBestExportConfig, PersonalBestExportField, PersonalBestExportMode, PersonalBestDateFormat, PersonalBestImportConfig, PersonalBestImportResult, PersonalBestLogRow, PersonalBestStatus, Profile, PublishedResults, RestoreBackupResult, ScopeConflict, ScoreDevice, Tenant } from './types'
+import type { Account, Category, Competition, CompetitionResultsDocument, CompetitionRound, CompetitionScoreRule, DefaultScopeSettings, Language, LiveScoringMatch, LiveScoringPage, Match, MatchListItem, MatchParticipant, MatchParticipantSignature, MatchTemplate, MemberPersonalBestEntries, ParticipantList, ParticipantListSummary, PersonalBestAvailableValue, PersonalBestConflictResolution, PersonalBestDiscipline, PersonalBestDisciplineValueRef, PersonalBestExportConfig, PersonalBestExportField, PersonalBestExportMode, PersonalBestDateFormat, PersonalBestImportConfig, PersonalBestImportResult, PersonalBestLogRow, PersonalBestStatus, Profile, PublishedResults, RestoreBackupResult, SystemHealthReport, ScopeConflict, ScoreDevice, Tenant } from './types'
 import { filenameFromDisposition } from './contentDisposition'
 
 export const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:5080'
@@ -544,6 +544,15 @@ export async function fetchPublishedResults(slug: string): Promise<PublishedResu
   if (response.status === 404) return null
   if (!response.ok) throw await readApiError(response)
   return response.json()
+}
+
+// Anonymous system health for the /status page. A 503 still carries the report (some check failed), so both are read.
+// Sending the session token (when there is one) lets a root-tenant administrator see each check's details; an expired
+// or other token simply gets the anonymous view, the endpoint never answers 401.
+export async function fetchSystemHealth(token: string | null): Promise<SystemHealthReport> {
+  const response = await fetch(`${apiBase}/api/health`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (response.ok || response.status === 503) return response.json()
+  throw await readApiError(response)
 }
 
 export async function fetchLiveScoringMatches(scope: string): Promise<LiveScoringMatch[]> {
