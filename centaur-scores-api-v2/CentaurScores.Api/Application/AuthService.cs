@@ -90,6 +90,20 @@ public sealed class AuthService(ApplicationDbContext db, IConfiguration configur
     }
 }
 
+/// <summary>
+/// The administrator DatabaseInitializer seeds into an empty database. Its well-known password must be changed: GET
+/// api/auth/me reports mustChangePassword (the web UI then keeps the user on the profile page) and the
+/// default-admin-password health check fails until it is.
+/// </summary>
+public static class DefaultAccount
+{
+    public const string Username = "centaurscores";
+    public const string Password = "centaurscores";
+
+    public static bool UsesDefaultPassword(Account account) =>
+        account.Username == Username && Passwords.Verify(Password, account.PasswordHash);
+}
+
 public static class Passwords
 {
     public static string GenerateRandom() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(18));

@@ -77,6 +77,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 builder.Services.AddPublicRateLimiting();
+builder.Services.AddSystemHealth(builder.Configuration);
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
@@ -89,6 +90,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.UseSwagger();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Centaur Scores API v1"));
+// Liveness only (deploy.sh, status.sh, Docker healthcheck): keep it cheap. The full report is GET api/health.
 app.MapGet("/health", async (ApplicationDbContext db) => Results.Ok(new { status = await db.Database.CanConnectAsync() ? "ok" : "database_unavailable", utc = DateTimeOffset.UtcNow }));
 app.MapControllers();
 app.Run();

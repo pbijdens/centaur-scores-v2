@@ -7,6 +7,10 @@
   export let api: ApiClient
   export let labels: Record<string, string>
   export let onBack: () => void
+  // Set while the account still has the default password (profile.mustChangePassword): App.svelte keeps the user on
+  // this page until onPasswordChanged has re-read the profile.
+  export let mustChangePassword = false
+  export let onPasswordChanged: () => void | Promise<void> = () => {}
 
   let profile: Profile | null = null
   let displayName = ''
@@ -45,6 +49,7 @@
       await api.changePassword(currentPassword, newPassword)
       currentPassword = ''; newPassword = ''; confirmPassword = ''
       passwordMessage = labels.passwordSaved
+      await onPasswordChanged()
     } catch (error) {
       passwordError = labelForError(error, labels, 'currentPasswordWrong')
     }
@@ -52,6 +57,7 @@
 </script>
 
 <PageHeader eyebrow={labels.eyebrowAccount} title={labels.profile} backLabel={labels.home} {onBack} />
+{#if mustChangePassword}<p class="must-change" role="alert">{labels.mustChangePasswordNotice}</p>{/if}
 <div class="profile-grid">
   <section class="panel">
     <h2>{labels.profileDetails}</h2>
@@ -77,3 +83,14 @@
     </form>
   </section>
 </div>
+
+<style>
+  .must-change {
+    margin: 0 0 20px;
+    padding: 12px 16px;
+    border-left: 4px solid #e8755b;
+    background: #fdeeea;
+    color: #b84232;
+    font-weight: 600;
+  }
+</style>

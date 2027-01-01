@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveRoute } from './router'
+import { resolveRoute, statusPath } from './router'
 
 describe('resolveRoute', () => {
   it('resolves a narrowcast route with a scope', () => {
@@ -11,6 +11,11 @@ describe('resolveRoute', () => {
 
   it('resolves a published results route with a slug', () => {
     expect(resolveRoute('/results/winter-cup')).toEqual({ view: 'published-results', slug: 'winter-cup' })
+  })
+
+  it('resolves the public status page', () => {
+    expect(resolveRoute('/status')).toEqual({ view: 'status' })
+    expect(statusPath()).toBe('/status')
   })
 
   it('rejects a published results route without a slug', () => {

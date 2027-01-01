@@ -17,15 +17,43 @@ JWTs are returned by `POST /api/auth/login` and contain the account and active t
 - Match and competition dates are date-only values in `yyyy-MM-dd` format and have no timezone conversion.
 - Successful creates return `201 Created`; deletes return `204 No Content`.
 - Validation or business-rule conflicts return `400 Bad Request` or `409 Conflict`.
-- Endpoints that the UI must react to programmatically (currently login, change-password, account creation/update, match updates, backup/restore, and personal-best configuration/import) return a coded body `{ "code": "SOME_CODE", "message": "developer-facing text" }` instead of a plain `message`. `code` is a stable machine-readable identifier the client maps to a translated message; `message` is for logs/debugging only and must not be shown to end users. Known codes: `INVALID_CREDENTIALS` (401, login), `TENANT_NOT_AUTHORIZED` (403, select-tenant, requested tenant isn't in the account's authorized set), `TENANT_NOT_SELECTED` (403, any tenant-scoped endpoint called with a token whose tenant claim is still empty), `CURRENT_PASSWORD_INVALID` (400, change-password), `NEW_PASSWORD_REQUIRED` (400, change-password), `USERNAME_REQUIRED` (400, create/update account), `USERNAME_TAKEN` (409, create/update account), `INVALID_AUTHORIZATION` (400, create account), `PARTICIPANT_LIST_LOCKED` (409, update match), `PARTICIPANT_LIST_MEMBER_IN_USE` (409, delete participant-list member), `PARTICIPANT_LIST_IN_USE` (409, delete participant list), `PUBLISHED_SLUG_INVALID` (400) / `PUBLISHED_SLUG_TAKEN` (409) (match/competition publication). Feature-specific codes (participant-list import, personal-best, backup/restore) are listed inline in their own endpoint rows below.
+- Endpoints that the UI must react to programmatically (currently login, change-password, account creation/update, match updates, backup/restore, and personal-best configuration/import) return a coded body `{ "code": "SOME_CODE", "message": "developer-facing text" }` instead of a plain `message`. `code` is a stable machine-readable identifier the client maps to a translated message; `message` is for logs/debugging only and must not be shown to end users. Known codes: `INVALID_CREDENTIALS` (401, login), `TENANT_NOT_AUTHORIZED` (403, select-tenant, requested tenant isn't in the account's authorized set), `TENANT_NOT_SELECTED` (403, any tenant-scoped endpoint called with a token whose tenant claim is still empty), `CURRENT_PASSWORD_INVALID` (400, change-password), `NEW_PASSWORD_REQUIRED` (400, change-password), `NEW_PASSWORD_UNCHANGED` (400, change-password, new password equals the current one), `USERNAME_REQUIRED` (400, create/update account), `USERNAME_TAKEN` (409, create/update account), `INVALID_AUTHORIZATION` (400, create account), `PARTICIPANT_LIST_LOCKED` (409, update match), `PARTICIPANT_LIST_MEMBER_IN_USE` (409, delete participant-list member), `PARTICIPANT_LIST_IN_USE` (409, delete participant list), `PUBLISHED_SLUG_INVALID` (400) / `PUBLISHED_SLUG_TAKEN` (409) (match/competition publication). Feature-specific codes (participant-list import, personal-best, backup/restore) are listed inline in their own endpoint rows below.
 
 ## Health and discovery
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/health` | none | Database connectivity and current UTC time. |
+| `GET` | `/health` | none | Liveness probe: database connectivity and current UTC time. Used by `deploy.sh`, `status.sh` and the Docker health check; keep it cheap. |
+| `GET` | `/api/health` | none (version: any signed-in user; security checks and details: root-tenant administrator or `X-Health-Token`) | Full system report, see below. Shown by the web UI at `/status`. |
 | `GET` | `/swagger` | none | Swagger UI. |
 | `GET` | `/swagger/v1/swagger.json` | none | OpenAPI 3 discovery document. |
+
+### System health report (`GET /api/health`)
+
+Answers `200` when the overall status is `ok` or `degraded` and `503` when any check `failed`, so a monitor can alert on the status code alone. A run is cached for 15 seconds and the endpoint is rate limited per caller (its own bucket, same limits as published results); responses carry `Cache-Control: no-store` and `X-Robots-Tag`.
+
+```json
+{ "status": "degraded", "version": "1.0.0+3f2a9c1", "checkedAtUtc": "2026-12-17T12:00:00+00:00", "detailsIncluded": true,
+  "checks": [ { "name": "database", "status": "ok", "detail": "Connected.", "durationMs": 4 }, ... ] }
+```
+
+Three levels of access. Anonymous callers get each check's `name` and `status` only (`detail`/`durationMs` and `version` are `null`), and the sensitive checks (`jwt-secret`, `default-admin-password`) are left out entirely, including from the overall `status` and the HTTP status code. Any other valid bearer token additionally gets `version`. A bearer token of an Administrator whose home tenant has no parent, or the `X-Health-Token` header matching `Health:Token`, gets every check with its detail. An expired token is treated as anonymous (never `401`).
+
+| Check | `failed` when | `degraded` when |
+|---|---|---|
+| `database` | the database cannot be reached | connecting takes over a second |
+| `database-schema` | migrations are pending, or the database has migrations this build does not know | |
+| `database-version` | | server older than `Health:MinimumMySqlVersion` (8.4) / `Health:MinimumMariaDbVersion` (10.11) |
+| `clock` | | API server and database clocks differ by more than `Health:MaxClockSkewSeconds` (30) |
+| `jwt-secret` | `Jwt:Secret` missing, a shipped example value, or under 32 characters | |
+| `default-admin-password` | the seeded `centaurscores` account still has password `centaurscores` | |
+| `log-directory` | | `Health:LogDirectory` missing, not writable or under `Health:MinimumFreeBytes` (1 GiB) free; skipped when not configured |
+| `temp-directory` | | the temp directory (upload buffering) not writable or low on space |
+| `tls-certificate` | certificate at `Health:PublicUrl` expired or not trusted | expires within `Health:CertificateWarningDays` (14); skipped without `Health:PublicUrl` |
+| `web-ui`, `scoring-app` | | `Health:PublicUrl` / `Health:PublicUrl` + `Health:ScorekeeperPath` (`/scores/`) does not answer with an HTML page; skipped without `Health:PublicUrl` |
+| `scorekeeper-urls` | | a tenant's `ScorekeeperBaseUrl` is not an absolute http(s) URL or does not answer |
+
+A check that throws or exceeds its timeout (5 s local, 10 s outbound) reports `failed`, except the outbound site checks, which report `degraded`. `version` is the assembly's informational version; deploy builds pass the git commit as `SourceRevisionId`.
 
 ## Authentication and tenants
 
@@ -33,10 +61,10 @@ JWTs are returned by `POST /api/auth/login` and contain the account and active t
 |---|---|---|---|
 | `GET` | `/api/tenants` | none | List all tenants. No longer used by the login screen (login no longer selects a tenant); kept for other public/administrative lookups. |
 | `POST` | `/api/auth/login` | none | Authenticate with `{ username, password }`; returns `{ token, expiresAt, account }`. The issued token's `tenant_id` claim is empty (no tenant selected yet) - call `POST /api/auth/select-tenant` next, using `authorizedForTenants` from `GET /api/auth/me` to pick one. `401` with a coded error body on failure. |
-| `GET` | `/api/auth/me` | user | Return the current account's profile: `{ id, username, displayName, email, authorization, authorizedForTenants }`. `authorizedForTenants` lists the account's home tenant plus every descendant found by walking `Tenant.ParentTenantId` downward, each as `{ tenantId, tenantName, logoUrl, authorization, parentTenantId, parentTenantName }` (`parentTenantName` is set even for the home tenant, whose parent is outside the account's access, so clients can show the hierarchy) - `authorization` is always the account's own home-tenant level, applied uniformly across the whole sub-tree. |
+| `GET` | `/api/auth/me` | user | Return the current account's profile: `{ id, username, displayName, email, authorization, authorizedForTenants, mustChangePassword }`. `mustChangePassword` is true while the seeded `centaurscores` account still has its default password; the web UI then keeps the user on the profile page until it is changed. `authorizedForTenants` lists the account's home tenant plus every descendant found by walking `Tenant.ParentTenantId` downward, each as `{ tenantId, tenantName, logoUrl, authorization, parentTenantId, parentTenantName }` (`parentTenantName` is set even for the home tenant, whose parent is outside the account's access, so clients can show the hierarchy) - `authorization` is always the account's own home-tenant level, applied uniformly across the whole sub-tree. |
 | `POST` | `/api/auth/select-tenant` | user | Re-mint the caller's bearer token with a different `tenant_id` claim, after verifying the account is authorized for it (see `authorizedForTenants`). Body: `{ tenantId }`. Returns the same `{ token, expiresAt, account }` shape as login; `expiresAt` is identical to the original token's expiry, not extended - this is a re-mint, not a refresh. `403` with a coded error body (`TENANT_NOT_AUTHORIZED`) if not authorized for that tenant. |
 | `PUT` | `/api/auth/me` | user | Update the current account's `{ displayName, email }`. |
-| `POST` | `/api/auth/change-password` | user | Change the current account's password with `{ currentPassword, newPassword }`; `400` with a coded error body if the current password does not match or the new password is missing. |
+| `POST` | `/api/auth/change-password` | user | Change the current account's password with `{ currentPassword, newPassword }`; `400` with a coded error body if the current password does not match, the new password is missing, or it equals the current one. |
 | `GET` | `/api/tenants/current` | user | Return the active tenant configuration. |
 | `PUT` | `/api/tenants/current` | admin | Update the active tenant name/logo. |
 | `POST` | `/api/tenants` | admin | Create a child tenant with `{ name, logoUrl, parentTenantId, defaultNarrowcastScope }`. |

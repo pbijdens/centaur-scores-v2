@@ -42,8 +42,26 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
+  // `font: inherit` also inherits `line-height: normal`, which Safari derives from DM Sans' tall
+  // hhea metrics; that makes every field noticeably taller than in Chrome. Pin it explicitly.
+  line-height: 1.25;
+}
+
+// Safari (iOS especially) draws its own inset/rounded chrome on text-like fields and gives
+// date/time inputs an intrinsic height of their own; reset that so they match the other inputs.
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
+}
+
+input::-webkit-date-and-time-value {
+  min-height: 1.25em;
+  text-align: left;
 }
 
 button {

@@ -31,6 +31,9 @@ for slot in blue green; do
     else
         echo "health: unreachable"
     fi
+    # Full system report (database schema, configuration, certificate, ...); details need HEALTH_TOKEN in config.env.
+    curl -s -H "X-Health-Token: ${HEALTH_TOKEN:-}" "http://127.0.0.1:$(slot_port "${slot}")/api/health" 2>/dev/null | sed "s/^/report: /" || true
+    echo
     echo
 done
 

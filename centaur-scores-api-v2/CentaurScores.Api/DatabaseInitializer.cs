@@ -19,8 +19,8 @@ public static class DatabaseInitializer
         {
             Id = Guid.NewGuid(),
             TenantId = rootId,
-            Username = "centaurscores",
-            PasswordHash = Passwords.Hash("centaurscores"),
+            Username = DefaultAccount.Username,
+            PasswordHash = Passwords.Hash(DefaultAccount.Password),
             DisplayName = "Centaur Scores",
             Authorization = AuthorizationProfile.Administrator
         });

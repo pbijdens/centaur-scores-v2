@@ -33,6 +33,10 @@ cat > /etc/centaur-scores/common.env.tmp <<EOF
 ASPNETCORE_ENVIRONMENT=Production
 ConnectionStrings__Default=server=127.0.0.1;port=3306;database=${MYSQL_DATABASENAME};user=${MYSQL_USERNAME_APP};password=${MYSQL_PASSWORD_APP}
 Jwt__Secret=${JWT_SECRET}
+Health__Token=${HEALTH_TOKEN:-}
+Health__PublicUrl=https://${PUBLIC_HOSTNAME}/
+Health__ScorekeeperPath=${PUBLIC_APP_VDIR}
+Health__LogDirectory=${CENTAUR_LOG_DIR}
 EOF
 mv -f /etc/centaur-scores/common.env.tmp /etc/centaur-scores/common.env
 chown root:"${CENTAUR_SERVICE_GROUP}" /etc/centaur-scores/common.env
