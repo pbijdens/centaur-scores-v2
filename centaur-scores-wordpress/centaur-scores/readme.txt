@@ -4,7 +4,7 @@ Tags: archery, scores, results, live-scoring, shortcode
 Requires at least: 6.4
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,7 +39,9 @@ The same two embeds are also available as block-editor blocks - "Centaur Scores 
 
 = Styling =
 
-Every embed renders the same markup: an outer `centaur-scores-embed` wrapper (plus your optional `class`), containing a `centaur-scores centaur-scores-columns-{1,2,3}` block with one `centaur-scores-group` per category group (a heading followed by one `centaur-scores-row` per result).
+Every embed renders the same markup: an outer `centaur-scores-embed` wrapper (plus your optional `class`), containing a `centaur-scores centaur-scores-columns-{1,2,3}` block with one `centaur-scores-group` per category group (a heading followed by a `centaur-scores-table` with one `centaur-scores-row` per result).
+
+The tables have the same columns as the public results page of Centaur Scores. A competition shows every match score, with the scores that do not count struck through; when it has several scoring rules, each rule has its own line of scores, in the heading as well. In narrow columns the federation number and average move below the name, and in very narrow ones the scores are stacked.
 
 CSS entered in the **Custom CSS** field on the settings page is included with every embed and scoped to that embed only (via `@scope`), so it never affects the rest of the page.
 
@@ -61,6 +63,12 @@ They are the same account credentials you would use to sign in to the Centaur Sc
 No. Every API call is made from PHP; the browser only ever receives the already-rendered HTML result.
 
 == Changelog ==
+
+= 1.1.0 =
+* Results are shown in the same tables as the public results page: column headings, number of arrows, average per arrow, and for competitions every match score, with scores that do not count struck through.
+* Competitions with several scoring rules show one line of scores per rule.
+* Competitions now also show the archers' federation numbers and averages. This needs a Centaur Scores API of the same release; with an older one those two columns are left out.
+* Custom CSS for the inside of a result row may need adjusting: rows are now table rows, and match scores are in `centaur-scores-rounds` instead of below the name.
 
 = 1.0.1 =
 * Clarified the API URL field's help text: it is the full base URL to prefix onto every API path, including any reverse-proxied /api segment your host requires.

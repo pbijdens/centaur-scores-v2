@@ -130,6 +130,10 @@ Both views have the same columns:
 `1104 (46)`: the total of the match scores, followed by the number of F1 points earned. The column is then called
 **Total (F1 points)**.
 
+**With several scoring rules** (for example the best four scores at 18 metres plus the best four at 25 metres) each rule
+has its own line of scores, containing only the rounds of that rule. The column heading shows the same lines, with the
+name of each rule in front.
+
 On a computer the round scores are shown in neat columns under the round names. Long round names are shortened at
 the front, so the distinctive end remains visible (*"…ronde 12"*); hovering over the name shows it in full. On a
 phone the round scores are stacked on top of each other, each with its round name.

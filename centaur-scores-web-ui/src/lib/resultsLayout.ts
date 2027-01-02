@@ -9,6 +9,8 @@ export type ResultsDetailLines = 2 | 3
 // Multiplies every printed text size; 1.41 (√2) makes A3 paper look like the A4 layout enlarged.
 export const resultsFontScales = [1, 1.2, 1.41, 1.7, 2] as const
 export type ResultsFontScale = typeof resultsFontScales[number]
+// The height of a printed unit; more detail lines than the options offer when a competition has several rules (see reportLayout).
+export type UnitLayout = { detailLines: number; fontScale: number }
 export type ResultsLayoutOptions = { detailLines: ResultsDetailLines; fontScale: ResultsFontScale }
 
 export type ResultUnit =
@@ -51,12 +53,20 @@ const MM_PER_PT = 25.4 / 72
 const HEADER_MM = 21.5
 const SAFETY_MM = 4
 
-export function unitHeightMm(options: ResultsLayoutOptions): number {
+// Every scoring rule starts on its own detail line, so all units get room for at least one line per rule; the "extra
+// detail line" option adds to that.
+export function reportLayout(units: ResultUnit[], options: ResultsLayoutOptions): UnitLayout {
+  const ruleCount = Math.max(0, ...units.map((unit) => unit.kind === 'entry' ? (unit.entry.rules ?? []).length : 0))
+  const extraLines = options.detailLines - defaultLayoutOptions.detailLines
+  return { detailLines: Math.max(defaultLayoutOptions.detailLines, ruleCount) + extraLines, fontScale: options.fontScale }
+}
+
+export function unitHeightMm(options: UnitLayout): number {
   // name line 11pt + detail lines of 8pt + 2 x 1.5pt padding, all scaled
   return (11 + options.detailLines * 8 + 3) * options.fontScale * MM_PER_PT
 }
 
-export function unitsPerColumn(paper: PaperSize, orientation: PrintOrientation, options: ResultsLayoutOptions): number {
+export function unitsPerColumn(paper: PaperSize, orientation: PrintOrientation, options: UnitLayout): number {
   const available = printableArea(paper, orientation, PAGE_MARGIN_MM).height - HEADER_MM * options.fontScale - SAFETY_MM
   return Math.max(2, Math.floor(available / unitHeightMm(options)))
 }

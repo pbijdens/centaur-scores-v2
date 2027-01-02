@@ -75,7 +75,8 @@ public sealed record CompetitionResultScore(int Value, bool Used);
 // actually aggregates for that round (raw score, or f1 points for an f1 rule; null when no score) and whether it counted.
 public sealed record CompetitionResultRuleRound(Guid RoundId, int? Value, bool Used);
 public sealed record CompetitionResultRule(string Name, string Aggregation, int Total, IReadOnlyList<CompetitionResultRuleRound> Rounds);
-public sealed record CompetitionResultEntry(string? Position, bool NeedsTieBreaker, string Name, bool Disqualified, int? Total, IReadOnlyDictionary<Guid, CompetitionResultScore> RoundScores, IReadOnlyDictionary<string, int> RuleScores, IReadOnlyList<CompetitionResultRule> Rules, Guid? ParticipantId = null);
+// Average is per arrow over the rounds that count for at least one rule (null when none do).
+public sealed record CompetitionResultEntry(string? Position, bool NeedsTieBreaker, string Name, bool Disqualified, int? Total, IReadOnlyDictionary<Guid, CompetitionResultScore> RoundScores, IReadOnlyDictionary<string, int> RuleScores, IReadOnlyList<CompetitionResultRule> Rules, Guid? ParticipantId = null, string? FederationNumber = null, double? Average = null);
 public sealed record CompetitionResultGroup(string Name, IReadOnlyList<CompetitionResultEntry> Entries);
 public sealed record CompetitionResultRound(Guid Id, string ShortName, string LongName, int Order);
 // Results publication (anonymous /results/{slug} pages)
@@ -90,9 +91,12 @@ public sealed record PublishedCompetitionRound(Guid Id, string ShortName, string
 // Score null = did not shoot that round. Counts = the score is part of the competition total. F1Points only for rounds an f1 rule covers.
 public sealed record PublishedCompetitionRoundScore(Guid RoundId, int? Score, int? F1Points, bool Counts);
 // Total is the competition total (what ranks); MatchScoreTotal the sum of the counting match scores; F1Points the f1 points gathered (null without f1 rules).
-public sealed record PublishedCompetitionEntry(string Position, string? FederationNumber, string Name, double? Average, int Total, int MatchScoreTotal, int? F1Points, IReadOnlyList<PublishedCompetitionRoundScore> Rounds);
+// CountingRoundIdsByRule lines up with PublishedCompetitionResults.Rules: the rounds each rule actually used for this archer.
+public sealed record PublishedCompetitionEntry(string Position, string? FederationNumber, string Name, double? Average, int Total, int MatchScoreTotal, int? F1Points, IReadOnlyList<PublishedCompetitionRoundScore> Rounds, IReadOnlyList<IReadOnlyList<Guid>> CountingRoundIdsByRule);
+// One scoring rule, with the rounds it covers in round order; the page shows one line of scores per rule.
+public sealed record PublishedCompetitionRule(string Name, bool UsesF1, IReadOnlyList<Guid> RoundIds);
 public sealed record PublishedCompetitionGroup(string Name, IReadOnlyList<PublishedCompetitionEntry> Entries);
-public sealed record PublishedCompetitionResults(bool UsesF1, bool IsGrouped, IReadOnlyList<PublishedCompetitionRound> Rounds, IReadOnlyList<PublishedCompetitionGroup> Groups, IReadOnlyList<PublishedCompetitionEntry> Ungrouped);
+public sealed record PublishedCompetitionResults(bool UsesF1, bool IsGrouped, IReadOnlyList<PublishedCompetitionRound> Rounds, IReadOnlyList<PublishedCompetitionGroup> Groups, IReadOnlyList<PublishedCompetitionEntry> Ungrouped, IReadOnlyList<PublishedCompetitionRule> Rules);
 // Kind is "match" or "competition"; at most one of Match/Competition is set (neither for a match that is still active while
 // active matches are excluded). EndDate equals StartDate for a match. ActiveMatchCount: open matches behind these results -
 // included (provisional) when IncludesActiveMatches, otherwise left out.

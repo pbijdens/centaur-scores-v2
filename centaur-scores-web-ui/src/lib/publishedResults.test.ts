@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatAverage, formatCompetitionTotal, formatRoundScore, normalizeSlug, publishedResultsUrl, PUBLISHED_SLUG_MAX_LENGTH } from './publishedResults'
-import type { PublishedCompetitionEntry } from './types'
+import { formatAverage, formatCompetitionTotal, formatRoundScore, lineScore, normalizeSlug, publishedResultsUrl, scoreLines, PUBLISHED_SLUG_MAX_LENGTH } from './publishedResults'
+import type { PublishedCompetitionEntry, PublishedCompetitionRule } from './types'
 
 describe('normalizeSlug', () => {
   it.each([
@@ -20,8 +20,32 @@ describe('normalizeSlug', () => {
   })
 })
 
+describe('scoreLines', () => {
+  const rounds = ['r1', 'r2', 'r3'].map((id) => ({ id, shortName: id, longName: id }))
+  const rule = (name: string, roundIds: string[], usesF1 = false): PublishedCompetitionRule => ({ name, usesF1, roundIds })
+  const shape = (rules: PublishedCompetitionRule[]) => scoreLines(rounds, rules).map((line) => [line.label, line.rounds.map((round) => round.id)])
+
+  it('keeps all rounds on one unlabelled line for a single rule', () => {
+    expect(shape([rule('18 m', ['r1', 'r2'])])).toEqual([[null, ['r1', 'r2', 'r3']]])
+    expect(shape([])).toEqual([[null, ['r1', 'r2', 'r3']]])
+  })
+
+  it('gives every rule its own line, and uncovered rounds a last one', () => {
+    expect(shape([rule('18 m', ['r1']), rule('25 m', ['r2', 'r3'])])).toEqual([['18 m', ['r1']], ['25 m', ['r2', 'r3']]])
+    expect(shape([rule('18 m', ['r1']), rule('25 m', ['r2'])])).toEqual([['18 m', ['r1']], ['25 m', ['r2']], [null, ['r3']]])
+  })
+
+  it('judges a round shared by two rules per rule', () => {
+    const lines = scoreLines(rounds, [rule('Total', ['r1', 'r2']), rule('F1', ['r1', 'r2', 'r3'], true)])
+    const entry: PublishedCompetitionEntry = { position: '1', name: 'A', average: 9, total: 1, matchScoreTotal: 1, f1Points: 1, rounds: [{ roundId: 'r1', score: 270, f1Points: 12, counts: true }], countingRoundIdsByRule: [[], ['r1']] }
+    expect(lineScore(entry, lines[0], 'r1')).toEqual({ roundId: 'r1', score: 270, f1Points: null, counts: false })
+    expect(lineScore(entry, lines[1], 'r1')).toEqual({ roundId: 'r1', score: 270, f1Points: 12, counts: true })
+    expect(lineScore(entry, lines[1], 'r2')).toBeUndefined()
+  })
+})
+
 describe('published results formatting', () => {
-  const entry: PublishedCompetitionEntry = { position: '1', name: 'A', average: 9, total: 22, matchScoreTotal: 540, f1Points: 22, rounds: [] }
+  const entry: PublishedCompetitionEntry = { position: '1', name: 'A', average: 9, total: 22, matchScoreTotal: 540, f1Points: 22, rounds: [], countingRoundIdsByRule: [] }
 
   it('builds the public url on the given origin', () => {
     expect(publishedResultsUrl('winter-cup', 'https://scores.example.com')).toBe('https://scores.example.com/results/winter-cup')

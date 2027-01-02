@@ -133,6 +133,10 @@ Beide weergaven hebben dezelfde kolommen:
 het totaal van de wedstrijdscores, gevolgd door het aantal behaalde F1-punten. De kolom heet dan
 **Totaal (F1-punten)**.
 
+**Bij meerdere telregels** (bijvoorbeeld de beste vier scores op 18 meter plus de beste vier op 25 meter) heeft elke
+regel een eigen rij scores, met alleen de rondes van die regel. De kolomkop toont dezelfde rijen, met de naam van de
+regel ervoor.
+
 Op een computer staan de rondescores in nette kolommen onder de rondenamen. Lange rondenamen worden aan de voorkant
 ingekort, zodat het onderscheidende einde zichtbaar blijft (*"…ronde 12"*); met de muis erop zie je de volledige
 naam. Op een telefoon staan de rondescores onder elkaar, elk met de naam van de ronde.

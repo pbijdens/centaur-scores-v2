@@ -150,9 +150,11 @@ export type PublishedMatchResults = { ends: number; arrowsPerEnd: number; ungrou
 export type PublishedCompetitionRound = { id: string; shortName: string; longName: string }
 // score null = did not shoot that round; counts = part of the competition total; f1Points only for rounds an f1 rule covers.
 export type PublishedCompetitionRoundScore = { roundId: string; score: number | null; f1Points: number | null; counts: boolean }
-export type PublishedCompetitionEntry = { position: string; federationNumber?: string | null; name: string; average: number | null; total: number; matchScoreTotal: number; f1Points: number | null; rounds: PublishedCompetitionRoundScore[] }
+export type PublishedCompetitionEntry = { position: string; federationNumber?: string | null; name: string; average: number | null; total: number; matchScoreTotal: number; f1Points: number | null; rounds: PublishedCompetitionRoundScore[]; countingRoundIdsByRule: string[][] }
+// One scoring rule and the rounds it covers, in round order; lines up with each entry's countingRoundIdsByRule.
+export type PublishedCompetitionRule = { name: string; usesF1: boolean; roundIds: string[] }
 export type PublishedCompetitionGroup = { name: string; entries: PublishedCompetitionEntry[] }
-export type PublishedCompetitionResults = { usesF1: boolean; isGrouped: boolean; rounds: PublishedCompetitionRound[]; groups: PublishedCompetitionGroup[]; ungrouped: PublishedCompetitionEntry[] }
+export type PublishedCompetitionResults = { usesF1: boolean; isGrouped: boolean; rounds: PublishedCompetitionRound[]; groups: PublishedCompetitionGroup[]; ungrouped: PublishedCompetitionEntry[]; rules: PublishedCompetitionRule[] }
 // activeMatchCount: open matches behind these results - shown provisionally when includesActiveMatches, otherwise left out
 // (a still-active match published without active results has neither match nor competition).
 // GET api/health (the /status page). detail/durationMs are null unless the caller is a root-tenant administrator;

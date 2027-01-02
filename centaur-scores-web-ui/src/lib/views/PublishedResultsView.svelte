@@ -108,12 +108,12 @@
         {#each competitionResults.groups as group}
           <section class="block">
             <h3>{group.name}</h3>
-            <PublishedCompetitionTable entries={group.entries} rounds={competitionResults.rounds} usesF1={competitionResults.usesF1} {language} {labels} />
+            <PublishedCompetitionTable entries={group.entries} rounds={competitionResults.rounds} rules={competitionResults.rules} usesF1={competitionResults.usesF1} {language} {labels} />
           </section>
         {/each}
       {:else}
         <section class="block">
-          <PublishedCompetitionTable entries={competitionResults.ungrouped} rounds={competitionResults.rounds} usesF1={competitionResults.usesF1} {language} {labels} />
+          <PublishedCompetitionTable entries={competitionResults.ungrouped} rounds={competitionResults.rounds} rules={competitionResults.rules} usesF1={competitionResults.usesF1} {language} {labels} />
         </section>
       {/if}
       <p class="muted legend">{labels.publishedNotCountingHint}{competitionResults.usesF1 ? ` ${labels.publishedF1Hint}` : ''}</p>
@@ -123,7 +123,7 @@
 
 <style>
   .published-shell {
-    max-width: 1100px;
+    max-width: 1240px;
     margin: 0 auto;
     padding: 32px 24px 48px;
   }

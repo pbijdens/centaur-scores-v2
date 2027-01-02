@@ -18,8 +18,8 @@
       <div class="name">{unit.entry.name}</div>
       <div class="details">
         {#each ruleBlocks(unit.entry) as block}
-          <!-- The label never wraps away from the rule's first score. -->
-          <span class="rule"><span class="rule-head"><span class="rule-label">{block.label} ({block.total}):</span>{#each block.scores.slice(0, 1) as score}{' '}<span class="round-score" class:struck={score.struck} class:missing={score.missing}>{score.text}</span>{/each}</span>{#each block.scores.slice(1) as score}{' '}<span class="round-score" class:struck={score.struck} class:missing={score.missing}>{score.text}</span>{/each}</span>{' '}
+          <!-- Every rule starts on a line of its own (reportLayout in resultsLayout.ts reserves the lines). The label never wraps away from the rule's first score. -->
+          <span class="rule rule-line"><span class="rule-head"><span class="rule-label">{block.label} ({block.total}):</span>{#each block.scores.slice(0, 1) as score}{' '}<span class="round-score" class:struck={score.struck} class:missing={score.missing}>{score.text}</span>{/each}</span>{#each block.scores.slice(1) as score}{' '}<span class="round-score" class:struck={score.struck} class:missing={score.missing}>{score.text}</span>{/each}</span>{' '}
         {/each}
       </div>
     </div>
@@ -107,6 +107,11 @@
 
   .rule {
     margin-right: 0.6em;
+  }
+
+  .rule-line {
+    display: block;
+    margin-right: 0;
   }
 
   .rule-head {

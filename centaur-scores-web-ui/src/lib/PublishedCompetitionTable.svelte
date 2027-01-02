@@ -1,21 +1,26 @@
 <script lang="ts">
-  import { formatAverage, formatCompetitionTotal, formatRoundScore } from './publishedResults'
-  import type { PublishedCompetitionEntry, PublishedCompetitionRound } from './types'
+  import { formatAverage, formatCompetitionTotal, formatRoundScore, lineScore, scoreLines } from './publishedResults'
+  import type { PublishedCompetitionEntry, PublishedCompetitionRound, PublishedCompetitionRule } from './types'
 
   export let entries: PublishedCompetitionEntry[]
   export let rounds: PublishedCompetitionRound[]
+  export let rules: PublishedCompetitionRule[]
   export let usesF1: boolean
   export let language: string
   export let labels: Record<string, string>
 
-  // Every match score sits in a fixed-width track of one inner grid per row, so on desktop the scores of all rows line up
+  // With several scoring rules the header and every archer get one line of scores per rule.
+  $: lines = scoreLines(rounds, rules)
+  $: tracks = Math.max(0, ...lines.map((line) => line.rounds.length))
+
+  // Every match score sits in a fixed-width track of an inner grid per line, so on desktop the scores of all rows line up
   // in neat columns; on mobile the grid collapses to one score per line, labelled with the round's short name. The track
   // is in rem, not ch: the header row uses a smaller font, and a ch-based width would differ between header and body.
-  $: trackWidth = usesF1 ? '4.6rem' : '2.8rem'
+  $: trackWidth = usesF1 ? '4.1rem' : '2.8rem'
 </script>
 
 <div class="table-wrap">
-  <table class="published-table" style={`--rounds: ${rounds.length}; --track: ${trackWidth}`}>
+  <table class="published-table" style={`--rounds: ${tracks}; --track: ${trackWidth}`}>
     <thead>
       <tr>
         <th class="num pos">{labels.publishedPosition}</th>
@@ -25,9 +30,14 @@
         <th class="scores-head">
           <span class="scores-title">{labels.publishedMatchScores}</span>
           <span class="scores-title-short">{labels.publishedScore}</span>
-          <span class="score-grid round-names" aria-hidden="true">
-            {#each rounds as round}<span class="round-name" title={round.longName}><span class="round-name-text">{round.shortName}</span></span>{/each}
-          </span>
+          {#each lines as line}
+            <span class="score-line round-names" aria-hidden="true">
+              {#if line.label}<span class="line-label">{line.label}</span>{/if}
+              <span class="score-grid">
+                {#each line.rounds as round}<span class="round-name" title={round.longName}><span class="round-name-text">{round.shortName}</span></span>{/each}
+              </span>
+            </span>
+          {/each}
         </th>
         <th class="num total">
           <span class="total-title">{usesF1 ? labels.publishedTotalF1 : labels.publishedTotal}</span>
@@ -47,19 +57,24 @@
           </td>
           <td class="num avg">{formatAverage(entry.average, language)}</td>
           <td class="scores">
-            <span class="score-grid">
-              {#each rounds as round, index}
-                {@const score = entry.rounds[index]}
-                <span class="match-score" class:absent={!score || score.score === null}>
-                  <span class="round-label round-name" title={round.longName}><span class="round-name-text">{round.shortName}</span></span>
-                  {#if score && score.score !== null && !score.counts}
-                    <s>{formatRoundScore(score)}</s>
-                  {:else}
-                    {formatRoundScore(score)}
-                  {/if}
+            {#each lines as line}
+              <span class="score-line">
+                {#if line.label}<span class="line-label">{line.label}</span>{/if}
+                <span class="score-grid">
+                  {#each line.rounds as round}
+                    {@const score = lineScore(entry, line, round.id)}
+                    <span class="match-score" class:absent={!score || score.score === null}>
+                      <span class="round-label round-name" title={round.longName}><span class="round-name-text">{round.shortName}</span></span>
+                      {#if score && score.score !== null && !score.counts}
+                        <s>{formatRoundScore(score)}</s>
+                      {:else}
+                        {formatRoundScore(score)}
+                      {/if}
+                    </span>
+                  {/each}
                 </span>
-              {/each}
-            </span>
+              </span>
+            {/each}
           </td>
           <td class="num score total">{formatCompetitionTotal(entry, usesF1)}</td>
         </tr>
@@ -69,6 +84,26 @@
 </div>
 
 <style>
+  .score-line {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .score-line + .score-line {
+    margin-top: 4px;
+  }
+
+  .line-label {
+    white-space: nowrap;
+  }
+
+  /* On desktop the header names the rule of each line; on mobile the header line is hidden and every archer's lines are named. */
+  td .line-label {
+    display: none;
+  }
+
   .score-grid {
     display: grid;
     grid-template-columns: repeat(var(--rounds), var(--track));
@@ -88,11 +123,17 @@
 
   .scores-title {
     display: block;
+    text-align: right;
     margin-bottom: 4px;
   }
 
   .round-names {
     font-size: 0.9em;
+  }
+
+  /* "Total (F1 points)" may wrap: the scores need the width more. */
+  th .total-title {
+    white-space: normal;
   }
 
   /* Round labels that do not fit are cut at the front ("…de 12" rather than "Ronde…"): the distinguishing part of a
@@ -151,6 +192,20 @@
       display: block;
       color: var(--muted);
       font-size: 12px;
+    }
+
+    .score-line:not(.round-names) {
+      display: block;
+    }
+
+    .score-line + .score-line {
+      margin-top: 8px;
+    }
+
+    td .line-label {
+      display: block;
+      font-size: 0.8em;
+      font-weight: 600;
     }
 
     .score-grid > span {

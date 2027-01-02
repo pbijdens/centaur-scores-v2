@@ -29,55 +29,325 @@
 	line-height: 1.2;
 }
 
-.centaur-scores-row {
-	display: grid;
-	grid-template-columns: 3ch minmax(0, 1fr) 5ch 5ch;
-	align-items: center;
-	gap: .4em;
-	break-inside: avoid-column;
-	padding: .2em .5em;
-	border-bottom: 1px solid #edf0ea;
-	font-size: .95em;
-	line-height: 1.3;
+/*
+ * The result tables use the same columns as the public results page of the web
+ * UI. Selectors include the table class so they win from the table styling most
+ * themes apply to post content.
+ */
+.centaur-scores-group {
+	container-type: inline-size;
 }
 
-.centaur-scores-position,
-.centaur-scores-average,
-.centaur-scores-score {
-	font-variant-numeric: tabular-nums;
-	text-align: right;
+/* Safety net for unusually long names or rule names: scroll inside the embed instead of running out of it. */
+.centaur-scores-scroll {
+	overflow-x: auto;
 }
 
-.centaur-scores-position {
+table.centaur-scores-table {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	table-layout: auto;
+	font-size: .8em;
+	line-height: 1.35;
+}
+
+.centaur-scores-table thead {
+	border: 0;
+}
+
+.centaur-scores-table th,
+.centaur-scores-table td {
+	padding: .4em .35em;
+	border: 0;
+	border-bottom: 1px solid #dfe5da;
+	background: none;
 	text-align: left;
+	vertical-align: top;
+	word-break: normal;
 }
 
-.centaur-scores-lines {
-	min-width: 0;
+.centaur-scores-table th {
+	color: #536050;
+	font-size: .8em;
+	font-weight: 600;
+	vertical-align: bottom;
+}
+
+.centaur-scores-table tr {
+	break-inside: avoid;
+}
+
+.centaur-scores-table .centaur-scores-position,
+.centaur-scores-table .centaur-scores-arrows,
+.centaur-scores-table .centaur-scores-average,
+.centaur-scores-table .centaur-scores-rounds,
+.centaur-scores-table .centaur-scores-score {
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.centaur-scores-table .centaur-scores-position {
+	width: 2.5em;
+}
+
+/* The name takes all spare room, so the other columns line up between the groups. */
+.centaur-scores-table .centaur-scores-lines {
+	width: 100%;
+}
+
+.centaur-scores-table td.centaur-scores-score {
+	font-weight: 700;
+}
+
+.centaur-scores-table .centaur-scores-lines strong {
+	font-weight: 600;
+}
+
+.centaur-scores-table .centaur-scores-lines small {
+	display: block;
+	color: #536050;
+	font-size: .85em;
+}
+
+/* Every line of scores is a grid of equally wide tracks, so the scores of all rows line up under the round names. */
+.centaur-scores-table {
+	--cs-track: 2.6em;
+}
+
+.centaur-scores-f1 {
+	--cs-track: 4.5em;
+}
+
+/* The header's font is .8 of the cells' font: divide by that to get equally wide tracks. */
+.centaur-scores-table th .centaur-scores-grid {
+	grid-template-columns: repeat(var(--cs-rounds), calc(var(--cs-track) / .8));
+	column-gap: calc(.3em / .8);
+}
+
+.centaur-scores-table th .centaur-scores-round-name bdi {
+	font-size: .8em;
+}
+
+.centaur-scores-f1 th.centaur-scores-score {
+	white-space: normal;
+}
+
+.centaur-scores-line {
+	display: flex;
+	justify-content: flex-end;
+	align-items: baseline;
+	gap: .75em;
+}
+
+.centaur-scores-line + .centaur-scores-line {
+	margin-top: .25em;
+}
+
+.centaur-scores-grid {
 	display: grid;
-	gap: .1em;
+	grid-template-columns: repeat(var(--cs-rounds), var(--cs-track));
+	column-gap: .3em;
 }
 
-.centaur-scores-lines strong,
-.centaur-scores-lines small {
+.centaur-scores-rounds-title {
+	display: block;
+	margin-bottom: .25em;
+}
+
+/* Names that do not fit are cut at the front, as the end ("ronde 12") tells them apart. */
+.centaur-scores-round-name {
+	display: block;
 	overflow: hidden;
+	direction: rtl;
+	text-align: right;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	display: block;
 }
 
-.centaur-scores-lines small {
+.centaur-scores-table .centaur-scores-absent,
+.centaur-scores-table s {
+	color: #6b7768;
+}
+
+/* The header names the lines and rounds; the cells only repeat those names when stacked, below. */
+.centaur-scores-table td .centaur-scores-line-label,
+.centaur-scores-table td .centaur-scores-round-name,
+.centaur-scores-table .centaur-scores-lines small.centaur-scores-folded {
+	display: none;
+}
+
+/*
+ * The tables adapt to the width of their own column (1, 2 or 3 per embed, in any theme), not of the screen; the widths
+ * are in em because the tables grow with the theme's font size. First the
+ * federation number and average fold under the name...
+ */
+@container (max-width: 38em) {
+	.centaur-scores-competition .centaur-scores-federation,
+	.centaur-scores-competition .centaur-scores-average {
+		display: none;
+	}
+
+	.centaur-scores-competition .centaur-scores-lines small.centaur-scores-folded {
+		display: block;
+	}
+}
+
+@container (max-width: 50em) {
+	.centaur-scores-size-medium .centaur-scores-federation,
+	.centaur-scores-size-medium .centaur-scores-average {
+		display: none;
+	}
+
+	.centaur-scores-size-medium .centaur-scores-lines small.centaur-scores-folded {
+		display: block;
+	}
+}
+
+@container (max-width: 74em) {
+	.centaur-scores-size-large .centaur-scores-federation,
+	.centaur-scores-size-large .centaur-scores-average {
+		display: none;
+	}
+
+	.centaur-scores-size-large .centaur-scores-lines small.centaur-scores-folded {
+		display: block;
+	}
+}
+
+/* ...then the scores stack, each with the name of its round. The same rules for each size, at the width it needs. */
+@container (max-width: 28em) {
+	.centaur-scores-table.centaur-scores-size-small th .centaur-scores-line {
+		display: none;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small .centaur-scores-line {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small .centaur-scores-line + .centaur-scores-line {
+		margin-top: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small td .centaur-scores-line-label {
+		display: block;
+		font-size: .85em;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small .centaur-scores-grid {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small .centaur-scores-round {
+		display: flex;
+		justify-content: space-between;
+		gap: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small td .centaur-scores-round-name {
+		display: block;
+		max-width: 6em;
+		color: #536050;
+		font-size: .85em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-small .centaur-scores-score {
+		white-space: normal;
+	}
+}
+
+@container (max-width: 41em) {
+	.centaur-scores-table.centaur-scores-size-medium th .centaur-scores-line {
+		display: none;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium .centaur-scores-line {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium .centaur-scores-line + .centaur-scores-line {
+		margin-top: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium td .centaur-scores-line-label {
+		display: block;
+		font-size: .85em;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium .centaur-scores-grid {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium .centaur-scores-round {
+		display: flex;
+		justify-content: space-between;
+		gap: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium td .centaur-scores-round-name {
+		display: block;
+		max-width: 6em;
+		color: #536050;
+		font-size: .85em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-medium .centaur-scores-score {
+		white-space: normal;
+	}
+}
+
+@container (max-width: 65em) {
+	.centaur-scores-table.centaur-scores-size-large th .centaur-scores-line {
+		display: none;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large .centaur-scores-line {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large .centaur-scores-line + .centaur-scores-line {
+		margin-top: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large td .centaur-scores-line-label {
+		display: block;
+		font-size: .85em;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large .centaur-scores-grid {
+		display: block;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large .centaur-scores-round {
+		display: flex;
+		justify-content: space-between;
+		gap: .5em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large td .centaur-scores-round-name {
+		display: block;
+		max-width: 6em;
+		color: #536050;
+		font-size: .85em;
+	}
+
+	.centaur-scores-table.centaur-scores-size-large .centaur-scores-score {
+		white-space: normal;
+	}
+}
+
+.centaur-scores-legend {
+	margin: .5em 0 0;
 	color: #536050;
-	font-size: .82em;
-}
-
-.centaur-scores-average {
-	font-size: .9em;
-	color: #536050;
-}
-
-.centaur-scores-score {
-	font-weight: 700;
+	font-size: .8em;
 }
 
 .centaur-scores-notice {
