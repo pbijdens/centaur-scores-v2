@@ -111,7 +111,8 @@ public sealed class PublishedResultsService(ApplicationDbContext db, ILiveScorin
             usesF1 ? f1RuleIndexes.Where(index => index < participant.Rules.Count).Sum(index => participant.Rules[index].Points) : null,
             data.Rounds.Select(round => participant.Rounds.TryGetValue(round.Id, out var score)
                 ? new PublishedCompetitionRoundScore(round.Id, score.Score, f1RoundIds.Contains(round.Id) ? score.F1Points : null, participant.CountingRoundIds.Contains(round.Id))
-                : new PublishedCompetitionRoundScore(round.Id, null, null, false)).ToList());
+                : new PublishedCompetitionRoundScore(round.Id, null, null, false)).ToList(),
+            participant.Rules.Select(rule => (IReadOnlyList<Guid>)data.Rounds.Select(round => round.Id).Where(rule.CountingRoundIds.Contains).ToList()).ToList());
 
         // Participants arrive grouped and ranked exactly as on the results screen (BuildExport shares its Compute pass).
         var groups = data.Participants
@@ -153,12 +154,17 @@ public sealed class PublishedResultsService(ApplicationDbContext db, ILiveScorin
             isGrouped,
             data.Rounds.Select(round => new PublishedCompetitionRound(round.Id, round.ShortName, round.LongName)).ToList(),
             groups,
-            ungrouped);
+            ungrouped,
+            data.Rules.Select(rule =>
+            {
+                var ruleRoundIds = (Deserialize<List<Guid>>(rule.RoundIdsJson) ?? []).ToHashSet();
+                return new PublishedCompetitionRule(rule.Name, rule.Aggregation == "f1", data.Rounds.Select(round => round.Id).Where(ruleRoundIds.Contains).ToList());
+            }).ToList());
     }
 
-    // Average per arrow over the counting matches, rounded as displayed (so archers who look equal also rank equal).
+    // Average per arrow over the counting matches.
     private static double? CountingAverage(CompetitionExportParticipant participant) =>
-        participant.CountingArrows > 0 ? Math.Round((double)participant.CountingScore / participant.CountingArrows, 2) : null;
+        CompetitionService.AveragePerArrow(participant.CountingScore, participant.CountingArrows);
 
     /// <summary>Federation numbers ascending: numerically when both are numbers, otherwise ordinally; missing numbers last.</summary>
     private sealed class FederationNumberComparer : IComparer<string?>

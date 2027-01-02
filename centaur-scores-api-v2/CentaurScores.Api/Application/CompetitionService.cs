@@ -203,7 +203,9 @@ public sealed class CompetitionService(IScoringService scoringService) : ICompet
     private ResultsComputation Compute(Competition competition, IReadOnlyList<Category> categories, IReadOnlyDictionary<Guid, IReadOnlyList<Match>> matchesByRound)
     {
         var groupCategoryIds = JsonIds(competition.GroupByCategoryIdsJson).ToList();
-        var totalResultsByRound = matchesByRound.ToDictionary(pair => pair.Key, pair => BuildRoundTotals(pair.Value));
+        var chosenByRound = matchesByRound.ToDictionary(pair => pair.Key, pair => ChooseRoundMatches(pair.Value));
+        var totalResultsByRound = chosenByRound.ToDictionary(pair => pair.Key, pair => BuildRoundTotals(pair.Value));
+        var arrowsByRound = chosenByRound.ToDictionary(pair => pair.Key, pair => pair.Value.ToDictionary(item => item.Key, item => item.Value.Participant.Scores.Count));
         var f1ResultsByRound = matchesByRound.ToDictionary(pair => pair.Key, pair => BuildRoundF1Points(pair.Value, groupCategoryIds));
         var ruleResults = Calculate(
             competition,
@@ -211,6 +213,7 @@ public sealed class CompetitionService(IScoringService scoringService) : ICompet
             f1ResultsByRound.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<ParticipantResult>)pair.Value));
 
         var categoriesByParticipant = new Dictionary<Guid, IReadOnlyDictionary<Guid, int>>();
+        var federationNumberByParticipant = new Dictionary<Guid, string?>();
         var keyCountsByParticipant = new Dictionary<Guid, Dictionary<string, int>>();
         foreach (var match in matchesByRound.Values.SelectMany(item => item).DistinctBy(item => item.Id))
         {
@@ -218,6 +221,7 @@ public sealed class CompetitionService(IScoringService scoringService) : ICompet
             {
                 var participantId = participant.ParticipantListMemberId!.Value;
                 categoriesByParticipant.TryAdd(participantId, participant.Categories);
+                federationNumberByParticipant.TryAdd(participantId, participant.FederationNumber);
                 if (!keyCountsByParticipant.TryGetValue(participantId, out var counts)) { counts = []; keyCountsByParticipant[participantId] = counts; }
                 foreach (var score in participant.Scores) counts[score.KeyId] = counts.GetValueOrDefault(score.KeyId) + 1;
             }
@@ -229,7 +233,13 @@ public sealed class CompetitionService(IScoringService scoringService) : ICompet
         var groups = ruleResults
             .GroupBy(item => GroupNameFor(categoriesByParticipant.GetValueOrDefault(item.ParticipantId, new Dictionary<Guid, int>()), groupCategoryIds, categoryById))
             .OrderBy(group => group.Key)
-            .Select(group => new CompetitionResultGroup(group.Key, BuildGroupEntries(group.ToList(), totalResultsByRound, keyCountsByParticipant, rounds)))
+            .Select(group => new CompetitionResultGroup(group.Key, BuildGroupEntries(group.ToList(), totalResultsByRound, keyCountsByParticipant, rounds)
+                .Select(entry => entry with
+                {
+                    FederationNumber = federationNumberByParticipant.GetValueOrDefault(entry.ParticipantId!.Value),
+                    Average = CountingAverage(entry, arrowsByRound)
+                })
+                .ToList()))
             .ToList();
 
         var document = new CompetitionResultsDocument(competition.Name, competition.StartDate, competition.EndDate, rounds, groups);
@@ -240,9 +250,21 @@ public sealed class CompetitionService(IScoringService scoringService) : ICompet
             categoriesByParticipant);
     }
 
-    private IReadOnlyList<ParticipantResult> BuildRoundTotals(IReadOnlyList<Match> matches)
+    /// <summary>Average per arrow rounded as displayed (so archers who look equal also rank equal); null when nothing was shot.</summary>
+    internal static double? AveragePerArrow(int score, int arrows) => arrows > 0 ? Math.Round((double)score / arrows, 2) : null;
+
+    // A round used by more than one rule is still a single match, so every used round counts once.
+    private static double? CountingAverage(CompetitionResultEntry entry, IReadOnlyDictionary<Guid, Dictionary<Guid, int>> arrowsByRound)
     {
-        return ChooseRoundMatches(matches)
+        var counting = entry.RoundScores.Where(pair => pair.Value.Used).ToList();
+        return AveragePerArrow(
+            counting.Sum(pair => pair.Value.Value),
+            counting.Sum(pair => arrowsByRound[pair.Key].GetValueOrDefault(entry.ParticipantId!.Value)));
+    }
+
+    private static IReadOnlyList<ParticipantResult> BuildRoundTotals(IReadOnlyDictionary<Guid, (Match Match, MatchParticipant Participant, ParticipantResult Result)> chosenMatches)
+    {
+        return chosenMatches
             .Select(pair =>
             {
                 var chosen = pair.Value;

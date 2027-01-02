@@ -2,7 +2,7 @@
   import ResultsReportHeader from './ResultsReportHeader.svelte'
   import ResultUnit from './ResultUnit.svelte'
   import type { PaperSize, PrintOrientation } from './paperSize'
-  import { paginate, splitInTwo, unitsPerColumn, type ResultsLayoutOptions, type ResultUnit as Unit } from './resultsLayout'
+  import { paginate, reportLayout, splitInTwo, unitsPerColumn, type ResultsLayoutOptions, type ResultUnit as Unit } from './resultsLayout'
   import type { Language } from './types'
 
   // A results report (see resultsLayout.ts), shared by the competition and match results pages. The screen shows the
@@ -20,16 +20,17 @@
   export let labels: Record<string, string>
 
   $: columns = splitInTwo(units)
+  $: layout = reportLayout(units, options)
   // The printed report is paginated for both orientations; the print media queries below show the one matching the paper.
   const orientations: PrintOrientation[] = ['portrait', 'landscape']
-  $: pagesByOrientation = orientations.map((orientation) => ({ orientation, pages: paginate(units, unitsPerColumn(paper, orientation, options)) }))
+  $: pagesByOrientation = orientations.map((orientation) => ({ orientation, pages: paginate(units, unitsPerColumn(paper, orientation, layout)) }))
 </script>
 
 {#snippet reportHeader()}
   <ResultsReportHeader {title} {startDate} {endDate} {logoUrl} {language} {labels} />
 {/snippet}
 
-<div class="report screen-only" style="--detail-lines: {options.detailLines}">
+<div class="report screen-only" style="--detail-lines: {layout.detailLines}">
   {@render reportHeader()}
   <div class="stream-columns">
     {#each columns as column}
@@ -39,7 +40,7 @@
     {/each}
   </div>
 </div>
-<div class="report print-only" style="--detail-lines: {options.detailLines}; --font-scale: {options.fontScale}">
+<div class="report print-only" style="--detail-lines: {layout.detailLines}; --font-scale: {layout.fontScale}">
   <!-- Explicit pages of two columns, each with its own report header (see paginate in resultsLayout.ts; Safari
        ignores CSS multi-column when printing). -->
   {#each pagesByOrientation as { orientation, pages }}

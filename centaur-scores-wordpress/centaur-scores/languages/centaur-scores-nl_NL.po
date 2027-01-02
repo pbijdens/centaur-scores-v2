@@ -198,3 +198,43 @@ msgstr "Gebruikersnaam"
 #: includes/class-cs-settings.php:217
 msgid "You are not allowed to do this."
 msgstr "U heeft hier geen toestemming voor."
+
+#: includes/class-cs-render.php:223
+msgid "Name"
+msgstr "Naam"
+
+#: includes/class-cs-render.php:224
+msgid "Arrows"
+msgstr "Pijlen"
+
+#: includes/class-cs-render.php:226
+msgid "Avg/arrow"
+msgstr "Gem./pijl"
+
+#: includes/class-cs-render.php:228
+msgid "Score"
+msgstr "Score"
+
+#: includes/class-cs-render.php:271
+msgid "Fed. no."
+msgstr "Bondsnr."
+
+#: includes/class-cs-render.php:277
+msgid "Match scores"
+msgstr "Wedstrijdscores"
+
+#: includes/class-cs-render.php:286
+msgid "Total"
+msgstr "Totaal"
+
+#: includes/class-cs-render.php:286
+msgid "Total (F1 points)"
+msgstr "Totaal (F1-punten)"
+
+#: includes/class-cs-render.php:112
+msgid "Struck-through scores do not count towards the total; - means the archer did not take part."
+msgstr "Doorgestreepte scores tellen niet mee voor het totaal; - betekent dat de schutter niet heeft meegedaan."
+
+#: includes/class-cs-render.php:114
+msgid "F1 points per match and in total are shown in brackets."
+msgstr "F1-punten per wedstrijd en in totaal staan tussen haakjes."

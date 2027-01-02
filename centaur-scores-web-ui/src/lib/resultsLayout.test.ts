@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flattenMatchResults, flattenResults, paginate, parseLayoutOptions, rankLabel, ruleBlocks, splitInTwo, unitsPerColumn, type ResultUnit } from './resultsLayout'
+import { flattenMatchResults, flattenResults, paginate, parseLayoutOptions, rankLabel, reportLayout, ruleBlocks, splitInTwo, unitsPerColumn, type ResultUnit } from './resultsLayout'
 import type { CompetitionResultEntry, LiveScoringEntry } from './types'
 
 function entry(name: string, overrides: Partial<CompetitionResultEntry> = {}): CompetitionResultEntry {
@@ -94,6 +94,21 @@ describe('unitsPerColumn', () => {
     expect(unitsPerColumn('A5', 'portrait', options)).toBe(15)
     // A3 at 141% holds about as many units as A4 at 100% (the safety margin does not scale with the font).
     expect(unitsPerColumn('A3', 'portrait', { ...options, fontScale: 1.41 })).toBe(24)
+  })
+})
+
+describe('reportLayout', () => {
+  const rule = (name: string) => ({ name, aggregation: 'total', total: 0, rounds: [] })
+  const unitWithRules = (count: number): ResultUnit => ({ kind: 'entry', entry: entry('a', { rules: Array.from({ length: count }, (_, index) => rule(`rule ${index}`)) }) })
+
+  it('keeps the chosen detail lines when the rules fit', () => {
+    expect(reportLayout([header('A'), unitWithRules(2)], { detailLines: 2, fontScale: 1 })).toEqual({ detailLines: 2, fontScale: 1 })
+    expect(reportLayout([], { detailLines: 3, fontScale: 1.2 })).toEqual({ detailLines: 3, fontScale: 1.2 })
+  })
+
+  it('reserves a line per rule, plus the optional extra line', () => {
+    expect(reportLayout([unitWithRules(4)], { detailLines: 2, fontScale: 1 }).detailLines).toBe(4)
+    expect(reportLayout([unitWithRules(4)], { detailLines: 3, fontScale: 1 }).detailLines).toBe(5)
   })
 })
 

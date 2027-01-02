@@ -186,6 +186,48 @@ public sealed class PublishedResultsTests
     }
 
     [Fact]
+    public void Competition_with_several_rules_reports_rounds_and_counting_scores_per_rule()
+    {
+        var tenantId = Guid.NewGuid();
+        var member = new ParticipantListMember { Id = Guid.NewGuid(), TenantId = tenantId, ParticipantListId = Guid.NewGuid(), FullName = "A Archer", LastName = "Archer", FederationNumber = "100" };
+        var rounds = Enumerable.Range(0, 4).Select(index => new CompetitionRound { Id = Guid.NewGuid(), TenantId = tenantId, Order = index, ShortName = $"R{index + 1}", LongName = $"Round {index + 1}" }).ToList();
+        int[][] arrows = [[9, 9, 9], [5, 5, 5], [7, 7, 7], [8, 8, 8]];
+        var matchesByRound = rounds.Select((round, index) =>
+        {
+            var match = MemberMatch(tenantId, new DateOnly(2026, 10, index + 1), (member, arrows[index]));
+            foreach (var participant in match.Participants) participant.ParticipantListMember = member;
+            return (round.Id, Matches: (IReadOnlyList<Match>)[match]);
+        }).ToDictionary(item => item.Id, item => item.Matches);
+        // The round ids are stored out of order on purpose: the published rule lists them in round order.
+        CompetitionScoreRule Rule(string name, int sortOrder, params Guid[] roundIds) =>
+            new() { Id = Guid.NewGuid(), TenantId = tenantId, Name = name, SortOrder = sortOrder, RoundIdsJson = JsonSerializer.Serialize(roundIds), HighestScores = 1, MinimumScores = 1, Aggregation = "total" };
+        var competition = new Competition
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            Name = "Cup",
+            Rounds = rounds,
+            ScoringRules = [Rule("25 m", 1, rounds[3].Id, rounds[2].Id), Rule("18 m", 0, rounds[1].Id, rounds[0].Id)]
+        };
+        var competitionService = new CompetitionService(new ScoringService());
+
+        var published = CreateService(null!).BuildCompetition(competitionService.BuildExport(competition, [], matchesByRound));
+
+        Assert.Equal(["18 m", "25 m"], published.Rules.Select(item => item.Name));
+        Assert.Equal([rounds[0].Id, rounds[1].Id], published.Rules[0].RoundIds);
+        Assert.Equal([rounds[2].Id, rounds[3].Id], published.Rules[1].RoundIds);
+        var entry = Assert.Single(published.Ungrouped);
+        Assert.Equal([rounds[0].Id], entry.CountingRoundIdsByRule[0]);
+        Assert.Equal([rounds[3].Id], entry.CountingRoundIdsByRule[1]);
+
+        // The signed-in results document (used by the WordPress plugin) carries the same number and average.
+        var document = competitionService.BuildResults(competition, [], matchesByRound);
+        var documentEntry = Assert.Single(Assert.Single(document.Groups).Entries);
+        Assert.Equal(("100", (double?)8.5), (documentEntry.FederationNumber, documentEntry.Average));
+        Assert.Equal(entry.Average, documentEntry.Average);
+    }
+
+    [Fact]
     public async Task Active_match_is_shown_provisionally_or_held_back_until_it_closes()
     {
         await using var connection = new SqliteConnection("Filename=:memory:");

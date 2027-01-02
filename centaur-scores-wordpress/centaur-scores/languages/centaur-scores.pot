@@ -196,3 +196,42 @@ msgstr ""
 msgid "You are not allowed to do this."
 msgstr ""
 
+#: includes/class-cs-render.php:223
+msgid "Name"
+msgstr ""
+
+#: includes/class-cs-render.php:224
+msgid "Arrows"
+msgstr ""
+
+#: includes/class-cs-render.php:226
+msgid "Avg/arrow"
+msgstr ""
+
+#: includes/class-cs-render.php:228
+msgid "Score"
+msgstr ""
+
+#: includes/class-cs-render.php:271
+msgid "Fed. no."
+msgstr ""
+
+#: includes/class-cs-render.php:277
+msgid "Match scores"
+msgstr ""
+
+#: includes/class-cs-render.php:286
+msgid "Total"
+msgstr ""
+
+#: includes/class-cs-render.php:286
+msgid "Total (F1 points)"
+msgstr ""
+
+#: includes/class-cs-render.php:112
+msgid "Struck-through scores do not count towards the total; - means the archer did not take part."
+msgstr ""
+
+#: includes/class-cs-render.php:114
+msgid "F1 points per match and in total are shown in brackets."
+msgstr ""
