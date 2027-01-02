@@ -159,3 +159,5 @@ Deze repository is een monorepo met alle onderdelen:
 | [`scripts`](scripts) | Debug- en datascripts | Bash, Python |
 
 Lokaal draaien: start de API met `centaur-scores-api-v2/run-dev.sh` (luistert op `http://localhost:5080`, Swagger op `/swagger`). Start elke Svelte-app met `npm install && npm run dev`. De repository bevat ook VS Code-startconfiguraties voor alle drie. De volledige API-referentie staat in [API_ENDPOINTS.md](centaur-scores-api-v2/API_ENDPOINTS.md).
+
+De WordPress-plugin breng je uit met de workflow [WordPress Plugin Release](.github/workflows/wordpress-plugin-release.yaml), die je op GitHub onder Actions met de hand start. Die verhoogt het versienummer, commit dat op `main` en publiceert de ZIP voor WordPress als release. Zet eerst een changelog-item voor de nieuwe versie in de `readme.txt` van de plugin; dat wordt de releasetekst.

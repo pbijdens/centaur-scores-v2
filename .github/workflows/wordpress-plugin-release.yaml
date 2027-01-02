@@ -1,0 +1,125 @@
+name: "WordPress Plugin Release"
+
+# Started by hand (Actions > WordPress Plugin Release > Run workflow): bumps the plugin version, commits that to main,
+# and publishes the uploadable plugin ZIP as a GitHub release tagged wordpress-plugin-v<version>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (none = release the version that is already in the source)"
+        type: choice
+        required: true
+        default: patch
+        options:
+          - none
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wordpress-plugin-release
+
+defaults:
+  run:
+    shell: bash
+    working-directory: centaur-scores-wordpress
+
+jobs:
+  release:
+    name: Bump, Build & Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Only release from main
+        if: github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          echo "::error::Run this workflow on the main branch."
+          exit 1
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          current="$(grep -m1 -oP '^\s*\*\s*Version:\s*\K\S+' centaur-scores/centaur-scores.php)"
+          if ! [[ "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Current plugin version '$current' is not of the form x.y.z."
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+          patch="${BASH_REMATCH[3]}"
+          case "$BUMP" in
+            none) version="$current" ;;
+            patch) version="$major.$minor.$((patch + 1))" ;;
+            minor) version="$major.$((minor + 1)).0" ;;
+            major) version="$((major + 1)).0.0" ;;
+            *) echo "::error::Unknown bump '$BUMP'."; exit 1 ;;
+          esac
+          tag="wordpress-plugin-v$version"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "::error::Version $version has already been released ($tag)."
+            exit 1
+          fi
+          echo "Plugin version: $current -> $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      # build.sh writes the version to the plugin header, the version constant and the readme, and checks the PHP syntax.
+      - name: Build plugin ZIP
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash build.sh "$VERSION"
+
+      # The release notes are the version's entry in the readme.txt changelog, if it has one.
+      - name: Collect release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v heading="= $VERSION =" '
+            { sub(/\r$/, "") }
+            /^== Changelog ==$/ { changelog = 1; next }
+            changelog && /^=/ { found = ($0 == heading); next }
+            found
+          ' centaur-scores/readme.txt > dist/notes.md
+          if ! grep -q '[^[:space:]]' dist/notes.md; then
+            echo "::warning::readme.txt has no changelog entry for $VERSION."
+            echo "Centaur Scores WordPress plugin $VERSION." > dist/notes.md
+          fi
+          cat dist/notes.md
+
+      # Pushes made with the workflow's own token do not start other workflows.
+      - name: Commit version and push tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add centaur-scores/centaur-scores.php centaur-scores/readme.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "WordPress plugin $VERSION"
+          fi
+          git tag "$TAG"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+
+      # --latest=false is essential: update-android-assets.sh downloads the APKs from the repository's latest release.
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" "dist/centaur-scores-$VERSION.zip" \
+            --verify-tag \
+            --latest=false \
+            --title "WordPress plugin $VERSION" \
+            --notes-file dist/notes.md

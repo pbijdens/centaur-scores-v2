@@ -160,6 +160,8 @@ This repository is a monorepo with all components:
 
 Running locally: start the API with `centaur-scores-api-v2/run-dev.sh` (listens on `http://localhost:5080`, Swagger at `/swagger`). Start each Svelte app with `npm install && npm run dev`. The repository also contains VS Code launch configurations for all three. The full API reference is in [API_ENDPOINTS.md](centaur-scores-api-v2/API_ENDPOINTS.md).
 
+The WordPress plugin is released with the [WordPress Plugin Release](.github/workflows/wordpress-plugin-release.yaml) workflow, started by hand on GitHub under Actions. It bumps the version, commits that to `main` and publishes the uploadable ZIP as a release. Add a changelog entry for the new version to the plugin's `readme.txt` first; it becomes the release notes.
+
 Repository conventions:
 
 - All documentation and generated Markdown goes into [`documentation`](documentation). [INDEX.md](documentation/INDEX.md) in that folder is the index to all documentation.
